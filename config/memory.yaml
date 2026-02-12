@@ -1,0 +1,71 @@
+# OpenCLMem Hook 配置文件
+# 此文件配置记忆系统的自动触发行为
+
+# Hook 启用状态
+enabled: true
+
+# ========== 自动检索配置 ==========
+auto_retrieve:
+  enabled: true
+  # 检索策略: always(总是) | keyword(关键词) | confidence(置信度) | manual(手动)
+  strategy: "always"
+  # 每次检索返回的最大记忆数
+  top_k: 5
+  # 相似度阈值，低于此值的记忆不会被返回
+  score_threshold: 0.5
+  # 最大上下文 token 数
+  max_context_tokens: 1000
+  # 关键词列表（当 strategy=keyword 时使用）
+  keywords:
+    - "记忆"
+    - "之前"
+    - "回顾"
+    - "历史"
+    - "上次"
+    - "remember"
+    - "recall"
+  # 上下文注入模式: system(系统提示) | inline(内联) | metadata(元数据)
+  inject_mode: "system"
+
+# ========== 自动保存配置 ==========
+auto_save:
+  enabled: true
+  # 保存策略: every_message(每条) | every_n_messages(每N条) | semantic_change(话题变化) | importance(重要性)
+  strategy: "every_n_messages"
+  # 消息数量阈值（当 strategy=every_n_messages 时使用）
+  n_messages: 3
+  # 重要性阈值（当 strategy=importance 时使用）
+  importance_threshold: 0.5
+  # 是否跳过短消息
+  skip_short_messages: true
+  # 最小消息长度
+  min_message_length: 10
+
+# ========== Hook 防护配置 ==========
+protection:
+  # 最大 Hook 深度（防止无限循环）
+  max_hook_depth: 2
+  # Hook 执行超时时间（秒）
+  timeout: 5.0
+
+# ========== 智能策略配置 ==========
+smart_strategy:
+  # 是否启用智能触发策略
+  enabled: false
+  # 消息复杂性权重
+  complexity_weight: 0.4
+  # 话题变化权重
+  topic_change_weight: 0.4
+  # 历史效果权重
+  history_weight: 0.2
+
+# ========== 跳过规则 ==========
+skip_rules:
+  # 跳过纯确认类消息
+  skip_confirmations: true
+  # 确认消息的模式列表
+  confirmation_patterns:
+    - "^(好的|嗯|是的|OK|ok|okay)$"
+    - "^(谢谢|感谢|thank)$"
+    - "^(继续|continue|next)$"
+    - "^(明白|了解|got[ ]+it)$"

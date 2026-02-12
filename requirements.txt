@@ -1,0 +1,19 @@
+# Core dependencies
+aiohttp>=3.9.0
+numpy>=1.24.0
+pyyaml>=6.0.0
+
+# Vector databases
+chromadb>=0.4.0
+lancedb>=0.5.0
+pyarrow>=14.0.0
+pandas>=2.0.0
+
+# Encoding
+chardet>=5.0.0
+
+# Dependency injection
+dependency-injector>=4.41.0
+
+# Optional: progress bar
+tqdm>=4.66.0

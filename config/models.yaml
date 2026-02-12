@@ -1,0 +1,24 @@
+# 支持的 Ollama 模型配置
+
+embedding_models:
+  - name: "nomic-embed-text"
+    dimension: 768
+    max_length: 8192
+    description: "Nomic AI 的文本嵌入模型，支持中英文"
+
+  - name: "mxbai-embed-large"
+    dimension: 1024
+    max_length: 512
+    description: "MixedBread AI 大型嵌入模型"
+
+chat_models:
+  - name: "qwen3:8b"
+    type: "chat"
+    context_length: 32768
+    description: "阿里通义千问 2.5，中文优化"
+
+# 模型推荐配置
+recommendations:
+  chinese_primary:
+    embedding: "nomic-embed-text"
+    chat: "qwen3:8b"

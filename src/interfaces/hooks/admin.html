@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OpenCLMem 记忆管理</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        h1 {
+            color: white;
+            text-align: center;
+            margin-bottom: 10px;
+            font-size: 2em;
+        }
+        .stats-bar {
+            background: rgba(255,255,255,0.95);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-around;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+        .stat-item {
+            text-align: center;
+        }
+        .stat-value {
+            font-size: 2em;
+            font-weight: bold;
+            color: #667eea;
+        }
+        .stat-label {
+            color: #666;
+            font-size: 0.9em;
+        }
+        .controls {
+            background: rgba(255,255,255,0.95);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        .controls input, .controls select {
+            padding: 10px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+        .controls input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.2s;
+        }
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+        .btn-primary:hover {
+            background: #5568d3;
+        }
+        .btn-danger {
+            background: #ef4444;
+            color: white;
+        }
+        .btn-danger:hover {
+            background: #dc2626;
+        }
+        .btn-small {
+            padding: 5px 10px;
+            font-size: 12px;
+        }
+        .memories-container {
+            background: rgba(255,255,255,0.95);
+            border-radius: 12px;
+            padding: 20px;
+        }
+        .memory-card {
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 15px;
+            transition: all 0.2s;
+        }
+        .memory-card:hover {
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+        .memory-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .memory-id {
+            font-family: monospace;
+            color: #666;
+            font-size: 12px;
+        }
+        .memory-conversation {
+            background: #f0f0f0;
+            padding: 3px 10px;
+            border-radius: 15px;
+            font-size: 12px;
+            color: #333;
+        }
+        .memory-score {
+            background: #10b981;
+            color: white;
+            padding: 3px 10px;
+            border-radius: 15px;
+            font-size: 12px;
+        }
+        .memory-content {
+            background: #f9fafb;
+            padding: 12px;
+            border-radius: 6px;
+            margin-top: 10px;
+        }
+        .memory-content .user {
+            color: #667eea;
+            font-weight: 500;
+        }
+        .memory-content .assistant {
+            color: #10b981;
+            font-weight: 500;
+        }
+        .memory-meta {
+            display: flex;
+            gap: 15px;
+            margin-top: 10px;
+            font-size: 12px;
+            color: #999;
+        }
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #999;
+        }
+        .empty-state svg {
+            width: 80px;
+            height: 80px;
+            margin-bottom: 20px;
+            opacity: 0.3;
+        }
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #999;
+        }
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        .modal.active {
+            display: flex;
+        }
+        .modal-content {
+            background: white;
+            border-radius: 12px;
+            padding: 30px;
+            max-width: 500px;
+            width: 90%;
+        }
+        .modal-title {
+            font-size: 1.2em;
+            margin-bottom: 15px;
+        }
+        .modal-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+        .tag {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            margin-right: 5px;
+        }
+        .tag-user { background: #dbeafe; color: #1e40af; }
+        .tag-assistant { background: #d1fae5; color: #065f46; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🧠 OpenCLMem 记忆管理</h1>
+
+        <div class="stats-bar" id="stats">
+            <div class="stat-item">
+                <div class="stat-value" id="stat-total">-</div>
+                <div class="stat-label">总记忆数</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value" id="stat-conversations">-</div>
+                <div class="stat-label">对话数</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value" id="stat-retrieved">-</div>
+                <div class="stat-label">检索次数</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value" id="stat-saved">-</div>
+                <div class="stat-label">保存次数</div>
+            </div>
+        </div>
+
+        <div class="controls">
+            <input type="text" id="search-input" placeholder="搜索记忆内容..." style="flex: 1; min-width: 200px;">
+            <input type="text" id="conversation-filter" placeholder="对话 ID 筛选..." style="width: 200px;">
+            <button class="btn btn-primary" onclick="loadMemories()">🔍 搜索</button>
+            <button class="btn btn-primary" onclick="loadMemories(true)">🔄 刷新</button>
+            <button class="btn btn-danger" onclick="showClearModal()">🗑️ 清空所有</button>
+        </div>
+
+        <div class="memories-container">
+            <div id="memories-list">
+                <div class="loading">加载中...</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal" id="confirm-modal">
+        <div class="modal-content">
+            <div class="modal-title">确认操作</div>
+            <p id="confirm-message">确定要执行此操作吗？</p>
+            <div class="modal-buttons">
+                <button class="btn btn-primary" onclick="confirmAction()">确定</button>
+                <button class="btn" onclick="closeModal()">取消</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = window.location.origin;
+        let pendingAction = null;
+
+        // 加载统计
+        async function loadStats() {
+            try {
+                const res = await fetch(`${API_BASE}/stats`);
+                const stats = await res.json();
+                document.getElementById('stat-retrieved').textContent = stats.retrieve_triggered || 0;
+                document.getElementById('stat-saved').textContent = stats.save_success || 0;
+            } catch (e) {
+                console.error('加载统计失败:', e);
+            }
+        }
+
+        // 加载记忆列表
+        async function loadMemories(refresh = false) {
+            const container = document.getElementById('memories-list');
+            const search = document.getElementById('search-input').value;
+            const conversationId = document.getElementById('conversation-filter').value;
+
+            if (refresh) {
+                container.innerHTML = '<div class="loading">加载中...</div>';
+            }
+
+            try {
+                const params = new URLSearchParams();
+                if (search) params.append('search', search);
+                if (conversationId) params.append('conversation_id', conversationId);
+
+                const res = await fetch(`${API_BASE}/admin/memories?${params}`);
+                const data = await res.json();
+
+                if (data.memories.length === 0) {
+                    container.innerHTML = `
+                        <div class="empty-state">
+                            <svg viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
+                            </svg>
+                            <p>暂无记忆数据</p>
+                            <p style="font-size: 14px; margin-top: 10px;">在 Claude Code 中对话后，记忆会自动保存到这里</p>
+                        </div>
+                    `;
+                    return;
+                }
+
+                let html = '';
+                data.memories.forEach(mem => {
+                    const timestamp = mem.timestamp ? new Date(mem.timestamp * 1000).toLocaleString('zh-CN') : '未知';
+                    const score = mem.score || 0;
+
+                    html += `
+                        <div class="memory-card">
+                            <div class="memory-header">
+                                <span class="memory-id">${mem.id.substring(0, 20)}...</span>
+                                <span class="memory-conversation">💬 ${mem.conversation_id || 'default'}</span>
+                                <span class="memory-score">相关度: ${(score * 100).toFixed(0)}%</span>
+                                <button class="btn btn-danger btn-small" onclick="deleteMemory('${mem.id}')">删除</button>
+                            </div>
+                            <div class="memory-content">
+                                <div class="user">${escapeHtml(mem.user_message || '(无用户消息)')}</div>
+                                <div class="assistant">${escapeHtml(mem.agent_response || '(无助手回复)')}</div>
+                            </div>
+                            <div class="memory-meta">
+                                <span>📅 ${timestamp}</span>
+                                <span>📝 ${mem.content ? mem.content.substring(0, 50) + '...' : ''}</span>
+                            </div>
+                        </div>
+                    `;
+                });
+
+                container.innerHTML = html;
+                document.getElementById('stat-total').textContent = data.total || data.memories.length;
+                document.getElementById('stat-conversations').textContent = data.conversations || new Set(data.memories.map(m => m.conversation_id)).size;
+
+            } catch (e) {
+                container.innerHTML = `<div class="empty-state"><p>加载失败: ${e.message}</p></div>`;
+            }
+        }
+
+        // 删除记忆
+        async function deleteMemory(id) {
+            pendingAction = async () => {
+                const res = await fetch(`${API_BASE}/admin/memories/${id}`, { method: 'DELETE' });
+                if (res.ok) {
+                    loadMemories(true);
+                } else {
+                    alert('删除失败');
+                }
+            };
+            document.getElementById('confirm-message').textContent = '确定要删除这条记忆吗？';
+            document.getElementById('confirm-modal').classList.add('active');
+        }
+
+        // 清空所有记忆
+        function showClearModal() {
+            pendingAction = async () => {
+                const res = await fetch(`${API_BASE}/admin/memories`, { method: 'DELETE' });
+                if (res.ok) {
+                    loadMemories(true);
+                } else {
+                    alert('清空失败');
+                }
+            };
+            document.getElementById('confirm-message').textContent = '确定要清空所有记忆吗？此操作不可恢复！';
+            document.getElementById('confirm-modal').classList.add('active');
+        }
+
+        function confirmAction() {
+            if (pendingAction) {
+                pendingAction();
+                pendingAction = null;
+            }
+            closeModal();
+        }
+
+        function closeModal() {
+            document.getElementById('confirm-modal').classList.remove('active');
+            pendingAction = null;
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // 回车搜索
+        document.getElementById('search-input').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') loadMemories();
+        });
+        document.getElementById('conversation-filter').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') loadMemories();
+        });
+
+        // 初始加载
+        loadStats();
+        loadMemories();
+
+        // 定时刷新统计
+        setInterval(loadStats, 5000);
+    </script>
+</body>
+</html>
